@@ -1,0 +1,63 @@
+name: Check and publish FileFerry
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and run unit tests in Docker
+        run: npm run build
+      - run: npm run check:package
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'mikando/fileferry-activepieces'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - name: Verify release tag
+        run: node -e "if ('v' + require('./package.json').version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+      - run: npm run build
+      - run: npm run check:package
+      - name: Publish the tested archive with npm trusted publishing
+        run: |
+          archive=(./tinysmartapps-piece-fileferry-*.tgz)
+          url="https://registry.npmjs.org/@tinysmartapps%2fpiece-fileferry/${GITHUB_REF_NAME#v}"
+          status=$(curl --silent --show-error --output metadata.json --write-out '%{http_code}' "$url")
+          case "$status" in
+            404) npm publish "${archive[0]}" --access public --provenance ;;
+            200)
+              expected=$(node -p "require('./metadata.json').dist.integrity")
+              actual="sha512-$(openssl dgst -sha512 -binary "${archive[0]}" | openssl base64 -A)"
+              test "$expected" = "$actual" || { echo "Published archive differs from the build"; exit 1; }
+              echo "This exact build is already published."
+              ;;
+            *) echo "Registry returned $status"; exit 1 ;;
+          esac

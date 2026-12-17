@@ -1,0 +1,43 @@
+{
+  "name": "@tinysmartapps/piece-fileferry",
+  "version": "1.0.0",
+  "description": "Share files through expiring FileFerry links and check credits in Activepieces.",
+  "author": "Tiny Smart Apps",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikando/fileferry-activepieces.git"
+  },
+  "homepage": "https://fileferry.tinysmartapps.com/",
+  "main": "dist/src/index.js",
+  "files": [
+    "dist/src/index.js",
+    "dist/THIRD_PARTY_NOTICES.txt",
+    "examples/share-report.json"
+  ],
+  "keywords": [
+    "activepieces",
+    "fileferry",
+    "file-sharing"
+  ],
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "docker build --target artifact --output type=local,dest=dist .",
+    "test": "docker build --target build --progress=plain .",
+    "prepack": "npm run build",
+    "setup": "node scripts/setup.cjs",
+    "start": "npm run setup && docker compose up --build -d --wait",
+    "check:package": "node scripts/check-package.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.11",
+    "typescript": "5.9.3",
+    "esbuild": "0.28.2"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

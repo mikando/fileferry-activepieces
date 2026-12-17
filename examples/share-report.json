@@ -1,0 +1,193 @@
+{
+  "name": "FileFerry · Share a build report",
+  "summary": "Create a CSV report, share it for one day and prepare an email preview.",
+  "description": "Choose your FileFerry connection in Get Credits and Share File. This flow does not send email.",
+  "pieces": [
+    "@activepieces/piece-manual-trigger",
+    "@tinysmartapps/piece-fileferry",
+    "@activepieces/piece-csv"
+  ],
+  "flows": [
+    {
+      "displayName": "FileFerry · Share a build report",
+      "trigger": {
+        "name": "trigger",
+        "displayName": "Start manually",
+        "valid": true,
+        "lastUpdatedDate": "2026-12-18T00:00:00.000Z",
+        "type": "PIECE_TRIGGER",
+        "settings": {
+          "pieceName": "@activepieces/piece-manual-trigger",
+          "pieceVersion": "0.0.13",
+          "triggerName": "manual_trigger",
+          "input": {},
+          "propertySettings": {}
+        },
+        "nextAction": {
+          "name": "step_1",
+          "displayName": "Check FileFerry credits",
+          "valid": false,
+          "lastUpdatedDate": "2026-12-18T00:00:00.000Z",
+          "type": "PIECE",
+          "settings": {
+            "pieceName": "@tinysmartapps/piece-fileferry",
+            "pieceVersion": "1.0.0",
+            "actionName": "get_credits",
+            "input": {},
+            "propertySettings": {},
+            "errorHandlingOptions": {
+              "retryOnFailure": {
+                "value": false
+              },
+              "continueOnFailure": {
+                "value": false
+              }
+            }
+          },
+          "nextAction": {
+            "name": "step_2",
+            "displayName": "Generate build report",
+            "valid": true,
+            "lastUpdatedDate": "2026-12-18T00:00:00.000Z",
+            "type": "PIECE",
+            "settings": {
+              "pieceName": "@activepieces/piece-csv",
+              "pieceVersion": "0.6.4",
+              "actionName": "create_csv_file",
+              "input": {
+                "json_array": [
+                  {
+                    "project": "Website",
+                    "build": 101,
+                    "status": "Passed"
+                  },
+                  {
+                    "project": "API",
+                    "build": 102,
+                    "status": "Passed"
+                  },
+                  {
+                    "project": "Mobile",
+                    "build": 103,
+                    "status": "Review"
+                  }
+                ],
+                "file_name": "build-report.csv",
+                "delimiter": ",",
+                "include_header": true,
+                "add_excel_bom": false,
+                "escape_formulas": true
+              },
+              "propertySettings": {
+                "json_array": {
+                  "type": "MANUAL"
+                },
+                "file_name": {
+                  "type": "MANUAL"
+                },
+                "delimiter": {
+                  "type": "MANUAL"
+                },
+                "include_header": {
+                  "type": "MANUAL"
+                },
+                "add_excel_bom": {
+                  "type": "MANUAL"
+                },
+                "escape_formulas": {
+                  "type": "MANUAL"
+                }
+              },
+              "errorHandlingOptions": {
+                "retryOnFailure": {
+                  "value": false
+                },
+                "continueOnFailure": {
+                  "value": false
+                }
+              }
+            },
+            "nextAction": {
+              "name": "step_3",
+              "displayName": "Share report for one day",
+              "valid": false,
+              "lastUpdatedDate": "2026-12-18T00:00:00.000Z",
+              "type": "PIECE",
+              "settings": {
+                "pieceName": "@tinysmartapps/piece-fileferry",
+                "pieceVersion": "1.0.0",
+                "actionName": "share_file",
+                "input": {
+                  "file": "{{step_2.output.url}}",
+                  "fileName": "build-report.csv",
+                  "keepForDays": 1,
+                  "directDownload": true
+                },
+                "propertySettings": {
+                  "file": {
+                    "type": "DYNAMIC"
+                  },
+                  "fileName": {
+                    "type": "MANUAL"
+                  },
+                  "keepForDays": {
+                    "type": "MANUAL"
+                  },
+                  "directDownload": {
+                    "type": "MANUAL"
+                  }
+                },
+                "errorHandlingOptions": {
+                  "retryOnFailure": {
+                    "value": false
+                  },
+                  "continueOnFailure": {
+                    "value": false
+                  }
+                }
+              },
+              "nextAction": {
+                "name": "step_4",
+                "type": "CODE",
+                "displayName": "Prepare email preview",
+                "valid": true,
+                "lastUpdatedDate": "2026-12-18T00:00:00.000Z",
+                "settings": {
+                  "input": {
+                    "link": "{{step_3.output.downloadUrl}}",
+                    "days": "{{step_3.output.keepForDays}}",
+                    "rows": "{{step_2.output.row_count}}"
+                  },
+                  "sourceCode": {
+                    "packageJson": "{\"dependencies\":{}}",
+                    "code": "export const code = async (inputs) => {\n  if (!inputs.link?.startsWith('https://')) throw new Error('Missing FileFerry link');\n  const duration = inputs.days === 1 ? 'one day' : inputs.days + ' days';\n  return {\n    subject: 'Build report ready',\n    body: 'The report contains ' + inputs.rows + ' builds. Download it within ' + duration + ': ' + inputs.link,\n    downloadUrl: inputs.link\n  };\n};"
+                  },
+                  "errorHandlingOptions": {
+                    "retryOnFailure": {
+                      "value": false
+                    },
+                    "continueOnFailure": {
+                      "value": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "valid": false,
+      "schemaVersion": "28",
+      "notes": []
+    }
+  ],
+  "tags": [],
+  "blogUrl": "",
+  "metadata": {
+    "externalId": "fileferry-report-demo"
+  },
+  "author": "Tiny Smart Apps",
+  "categories": [],
+  "type": "SHARED",
+  "status": "PUBLISHED"
+}
